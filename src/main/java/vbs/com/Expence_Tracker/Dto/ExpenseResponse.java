@@ -1,12 +1,13 @@
 package vbs.com.Expence_Tracker.Dto;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Date;
 
 public class ExpenseResponse {
     private Integer id;
     private BigDecimal amount;
-    private Date date;
+    private LocalDate date;
     private String description;
     private String paymentType;
     private Integer categoryId;
@@ -14,7 +15,7 @@ public class ExpenseResponse {
     private Integer subCategoryId;
     private String subCategoryName;
 
-    public ExpenseResponse(Integer id, BigDecimal amount, Date date, String description, String paymentType, Integer categoryId, String categoryName, Integer subCategoryId, String subCategoryName) {
+    public ExpenseResponse(Integer id, BigDecimal amount, LocalDate date, String description, String paymentType, Integer categoryId, String categoryName, Integer subCategoryId, String subCategoryName) {
         this.id = id;
         this.amount = amount;
         this.date = date;
@@ -42,11 +43,11 @@ public class ExpenseResponse {
         this.amount = amount;
     }
 
-    public Date getDate() {
+    public LocalDate getDate() {
         return date;
     }
 
-    public void setDate(Date date) {
+    public void setDate(LocalDate date) {
         this.date = date;
     }
 

@@ -30,8 +30,7 @@ public class Expense {
 
     public Expense() {}
 
-    public Expense(Integer id, BigDecimal amount, LocalDate expenseDate, String description, PaymentType paymentType, Category category, SubCategory subCategory) {
-        this.id = id;
+    public Expense(BigDecimal amount, LocalDate expenseDate, String description, PaymentType paymentType, Category category, SubCategory subCategory) {
         this.amount = amount;
         this.expenseDate = expenseDate;
         this.description = description;

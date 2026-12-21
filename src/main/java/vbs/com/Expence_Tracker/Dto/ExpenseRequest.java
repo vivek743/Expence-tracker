@@ -3,18 +3,22 @@ package vbs.com.Expence_Tracker.Dto;
 import jakarta.persistence.Enumerated;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import org.springframework.beans.factory.annotation.Value;
 import vbs.com.Expence_Tracker.util.PaymentType;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Date;
 
 public class ExpenseRequest {
     @NotNull(message = "Amount is required")
     @Digits(integer = 10, fraction = 2, message = "Amount must be a valid number with up to 10 digits and 2 decimal places")
+    @Positive(message = "Amount must be a positive number")
     private BigDecimal amount;
     @NotNull(message = "Date is required")
-    private Date date;
+    private LocalDate date;
     @Size(max = 255, message = "Description must not exceed 255 characters")
     private String description;
     @NotNull(message = "Payment type is required")
@@ -31,11 +35,11 @@ public class ExpenseRequest {
         this.amount = amount;
     }
 
-    public Date getDate() {
+    public LocalDate getDate() {
         return date;
     }
 
-    public void setDate(Date date) {
+    public void setDate(LocalDate date) {
         this.date = date;
     }
 
