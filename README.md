@@ -25,6 +25,8 @@ export DB_URL='jdbc:mysql://localhost:3306/expense_tracker'
 
 When launching from IntelliJ, put `DB_PASSWORD` in **Run → Edit Configurations → your application's Environment variables** instead. A separately launched IDE does not inherit variables exported in a terminal. Keep passwords out of shared run configuration files. Spring Boot does not automatically load a plain `.env` file.
 
+The main class is `vbs.com.expensetracker.ExpenseTrackerApplication`. If an existing IDE run configuration uses the old package name, select this class again.
+
 API routes start with `/api`; the application listens on port `8099`.
 
 ## HTTP responses
@@ -44,3 +46,5 @@ Services return DTOs and throw exceptions for failures.
 ```
 
 Tests use an isolated H2 database and do not require `DB_PASSWORD` or MySQL.
+
+API behavior tests cover expense creation with and without a subcategory, zero and negative amounts, mismatched categories, missing expenses on update/delete, and subcategory creation from JSON. Transaction tests verify committed updates and rollback behavior.
