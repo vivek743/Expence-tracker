@@ -1,5 +1,6 @@
 package vbs.com.expensetracker.service;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vbs.com.expensetracker.dto.ExpenseRequest;
@@ -12,7 +13,14 @@ import vbs.com.expensetracker.repository.CategoryRepository;
 import vbs.com.expensetracker.repository.ExpenseRepository;
 import vbs.com.expensetracker.repository.SubCategoryRepository;
 
-import java.util.List;
+import java.time.LocalDate;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import vbs.com.expensetracker.dto.PageResponse;
+import vbs.com.expensetracker.repository.ExpenseSpecifications;
+import vbs.com.expensetracker.util.PaymentType;
 
 @Service
 public class ExpenseService {
@@ -37,13 +45,58 @@ public class ExpenseService {
         return toResponse(expenseRepository.save(expense));
     }
 
-    // Keep the persistence context open until DTO mapping finishes. readOnly is an
-    // optimization hint for reads, not a guarantee that the database forbids writes.
     @Transactional(readOnly = true)
-    public List<ExpenseResponse> getAllExpenses() {
-        return expenseRepository.findAll().stream()
-                .map(this::toResponse)
-                .toList();
+    public PageResponse<ExpenseResponse> searchExpenses(LocalDate from, LocalDate to,
+            Integer categoryId, String paymentType, String description, int page, int size, String sort) {
+        PaymentType type = validateRequest(from, to, categoryId, paymentType, description);
+        PageRequest pagination = pageRequest(page, size, sort);
+        var matches = expenseRepository.findAll(
+                ExpenseSpecifications.matching(from, to, categoryId, type, description), pagination);
+        return PageResponse.from(matches.map(this::toResponse));
+    }
+
+    private static @Nullable PaymentType validateRequest(LocalDate from, LocalDate to, Integer categoryId, String paymentType, String description) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new IllegalArgumentException("from must be on or before to.");
+        }
+        if (categoryId != null && categoryId <= 0) {
+            throw new IllegalArgumentException("categoryId must be positive.");
+        }
+        if (description != null && description.length() > 255) {
+            throw new IllegalArgumentException("description must not exceed 255 characters.");
+        }
+        PaymentType type = null;
+        if (paymentType != null) {
+            try {
+                type = PaymentType.fromString(paymentType);
+            } catch (IllegalArgumentException exception) {
+                throw new IllegalArgumentException("paymentType must be ACCOUNT, CASH, or CARD.");
+            }
+        }
+        return type;
+    }
+
+    // Validate paging explicitly instead of silently clamping invalid values.
+    // A size cap prevents one request from loading an unbounded number of expenses.
+    private PageRequest pageRequest(int page, int size, String sort) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException("page must be >= 0 and size must be between 1 and 100.");
+        }
+
+        Map<String, String> fields = Map.of("date", "expenseDate", "amount", "amount", "id", "id",
+                "description", "description", "paymentType", "paymentType", "categoryId", "category.categoryId");
+        String[] parts = sort.split(",", -1);
+        String property = fields.get(parts[0].trim());
+        if (parts.length != 2 || property == null
+                || !(parts[1].trim().equalsIgnoreCase("asc") || parts[1].trim().equalsIgnoreCase("desc"))) {
+            throw new IllegalArgumentException(
+                    "sort must be field,asc or field,desc; fields: date, amount, id, description, paymentType, categoryId.");
+        }
+        Sort.Direction direction = Sort.Direction.valueOf(parts[1].trim().toUpperCase(Locale.ROOT));
+        Sort ordering = Sort.by(direction, property);
+        // An ID tie-breaker makes equal dates/amounts deterministic across pages.
+        if (!property.equals("id")) ordering = ordering.and(Sort.by(Sort.Direction.DESC, "id"));
+        return PageRequest.of(page, size, ordering);
     }
 
     // The loaded expense stays managed for the whole operation. Hibernate detects

@@ -39,6 +39,38 @@ Services return DTOs and throw exceptions for failures.
 - 404: missing category, subcategory, or expense.
 - 409: duplicate category or database constraint conflict.
 
+## Find expenses
+
+```http
+GET /api/expenses?from=2026-12-01&to=2026-12-31&categoryId=1&paymentType=CASH&description=lunch&page=0&size=10&sort=date,desc
+```
+
+All filters are optional and combine with AND:
+
+- `from` / `to`: inclusive expense dates in `YYYY-MM-DD` format; either can be supplied alone.
+- `categoryId`: a positive category ID. A category with no matching expenses returns an empty page.
+- `paymentType`: `ACCOUNT`, `CASH`, or `CARD` (case-insensitive).
+- `description`: a trimmed, case-insensitive substring; blank text means no description filter. `%` and `_` are literal characters.
+- `page`: zero-based page number, default `0`.
+- `size`: page size from `1` to `100`, default `10`.
+- `sort`: one `field,direction` pair, default `date,desc`. Fields: `date`, `amount`, `id`, `description`, `paymentType`, `categoryId`; direction: `asc` or `desc`.
+
+Equal sort values are ordered by ID descending to make page results deterministic. "Newest" means latest expense date. Invalid parameters or a reversed date range return 400.
+
+The GET response is now a page object instead of a plain array. Clients should read expenses from `content`:
+
+```json
+{
+  "content": [],
+  "page": 0,
+  "size": 10,
+  "totalElements": 0,
+  "totalPages": 0
+}
+```
+
+Filtering, sorting, and pagination run in the database. Only the requested page is loaded; a count query supplies matching totals when needed. Offset pagination can shift between requests if expenses are added or changed.
+
 ## Tests
 
 ```sh

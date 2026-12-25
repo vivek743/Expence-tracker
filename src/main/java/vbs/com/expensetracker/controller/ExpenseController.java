@@ -7,7 +7,9 @@ import vbs.com.expensetracker.dto.ExpenseRequest;
 import vbs.com.expensetracker.dto.ExpenseResponse;
 import vbs.com.expensetracker.service.ExpenseService;
 
-import java.util.List;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
+import vbs.com.expensetracker.dto.PageResponse;
 
 // @RequestMapping sets the URL prefix; @RestController identifies a REST controller.
 @RestController
@@ -27,8 +29,17 @@ public class ExpenseController {
     }
 
     @GetMapping("/expenses")
-    public ResponseEntity<List<ExpenseResponse>> getAllExpenses() {
-        return ResponseEntity.ok(expenseService.getAllExpenses());
+    public ResponseEntity<PageResponse<ExpenseResponse>> getExpenses(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) Integer categoryId,
+            @RequestParam(required = false) String paymentType,
+            @RequestParam(required = false) String description,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "date,desc") String sort) {
+        return ResponseEntity.ok(expenseService.searchExpenses(
+                from, to, categoryId, paymentType, description, page, size, sort));
     }
 
     @PutMapping("/expenses")
