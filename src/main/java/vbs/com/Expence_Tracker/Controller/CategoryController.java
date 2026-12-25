@@ -16,25 +16,20 @@ public class CategoryController {
         this.categoryService = categoryService;
     }
 
-    // POST /category/name?name=Food is clearer than expecting a path variable that was not declared.
+    // Controllers choose HTTP status codes; services return application data.
     @PostMapping("/categories")
-    public CategoryRes createCategory(@RequestParam String name) {
-        return categoryService.execute(name);
+    public ResponseEntity<CategoryRes> createCategory(@RequestParam String name) {
+        return ResponseEntity.status(201).body(categoryService.execute(name));
     }
 
     @GetMapping("/categories")
-    public List<CategoryRes> getAllCategories() {
-        return categoryService.getAllCategories();
+    public ResponseEntity<List<CategoryRes>> getAllCategories() {
+        return ResponseEntity.ok(categoryService.getAllCategories());
     }
 
     @GetMapping("/categories/{id}")
-    public CategoryRes getCategoryById(@PathVariable Integer id) {
-        return categoryService.getCategoryById(id);
+    public ResponseEntity<CategoryRes> getCategoryById(@PathVariable Integer id) {
+        return ResponseEntity.ok(categoryService.getCategoryById(id));
     }
 
-    // Invalid input is a client error, so it should return HTTP 400 with a useful message.
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handleInvalidCategory(IllegalArgumentException exception) {
-        return ResponseEntity.badRequest().body(exception.getMessage());
-    }
 }

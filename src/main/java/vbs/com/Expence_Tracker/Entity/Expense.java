@@ -12,7 +12,7 @@ public class Expense {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
-    @Column(name = "amount", nullable = false)
+    @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
     @Column(name = "expense_date", nullable = false)
     private LocalDate expenseDate;

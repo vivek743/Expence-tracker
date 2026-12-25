@@ -1,6 +1,7 @@
 package vbs.com.Expence_Tracker.Service;
 
 import org.springframework.stereotype.Service;
+import vbs.com.Expence_Tracker.Exception.ResourceNotFoundException;
 import vbs.com.Expence_Tracker.Dto.SubCategoryReq;
 import vbs.com.Expence_Tracker.Dto.SubCategoryRes;
 import vbs.com.Expence_Tracker.Entity.Category;
@@ -23,7 +24,8 @@ public class SubCategoryService {
     public SubCategoryRes createSubcategory(SubCategoryReq subCategoryReq) {
         if(isValidSubcategoryRequest(subCategoryReq)){
             Category category = categoryRepository.findById(subCategoryReq.getCategoryId())
-                    .orElseThrow(() -> new IllegalArgumentException("Category with ID " + subCategoryReq.getCategoryId() + " not found."));
+                    // A missing related category or subcategory is reported as 404.
+                    .orElseThrow(() -> new ResourceNotFoundException("Category with ID " + subCategoryReq.getCategoryId() + " not found."));
             SubCategory subCategory = new SubCategory(subCategoryReq.getSubCategoryName().trim(), category);
             SubCategory savedSubCategory = subCategoryRepository.save(subCategory);
             return new SubCategoryRes(savedSubCategory.getSubCategory_id(), savedSubCategory.getSubCategoryName(), savedSubCategory.getCategory().getCategory_id(), savedSubCategory.getCategory().getCategoryName());
@@ -62,7 +64,8 @@ public class SubCategoryService {
 
     public SubCategoryRes getSubcategoryById(Integer subCategoryId) {
         SubCategory subCategory= subCategoryRepository.findById(subCategoryId)
-                .orElseThrow(() -> new IllegalArgumentException("Subcategory with ID " + subCategoryId + " not found."));
+                // A missing related category or subcategory is reported as 404.
+                .orElseThrow(() -> new ResourceNotFoundException("Subcategory with ID " + subCategoryId + " not found."));
         return new SubCategoryRes(
                 subCategory.getSubCategory_id(),
                 subCategory.getSubCategoryName(),

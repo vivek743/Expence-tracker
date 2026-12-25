@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.util.Date;
 
 public class ExpenseRequest {
+    private Integer id;
     @NotNull(message = "Amount is required")
     @Digits(integer = 10, fraction = 2, message = "Amount must be a valid number with up to 10 digits and 2 decimal places")
     @Positive(message = "Amount must be a positive number")
@@ -26,6 +27,14 @@ public class ExpenseRequest {
     @NotNull(message = "Category ID is required")
     private Integer categoryId;
     private Integer subCategoryId;
+
+    public Integer getId() {
+        return id;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
+    }
 
     public BigDecimal getAmount() {
         return amount;
