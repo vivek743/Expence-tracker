@@ -80,3 +80,31 @@ Filtering, sorting, and pagination run in the database. Only the requested page 
 Tests use an isolated H2 database and do not require `DB_PASSWORD` or MySQL.
 
 API behavior tests cover expense creation with and without a subcategory, zero and negative amounts, mismatched categories, missing expenses on update/delete, and subcategory creation from JSON. Transaction tests verify committed updates and rollback behavior.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on branch pushes, pull requests, and manual dispatch from GitHub's Actions tab. It uses Java 21 and the Maven Wrapper, with cached Maven dependencies.
+
+Stages run in order within one job so compiled classes can be reused:
+
+1. **Code style** — Checkstyle checks lowercase packages, Java naming conventions, unused imports, trailing whitespace, and final newlines in application and test Java files. Rules live in `config/checkstyle/checkstyle.xml`.
+2. **Build** — compile the application.
+3. **Test** — run all unit and integration tests using H2; no MySQL service or database secrets are needed.
+4. **Package** — produce the executable Spring Boot JAR without running the tests again.
+5. **Artifacts** — keep the JAR after success and diagnostic reports even after failure, for seven days.
+
+A failed stage stops the later build stages. New commits cancel older runs for the same branch or pull request. The workflow tests and packages the application; deployment is not configured.
+
+Run the style check locally:
+
+```sh
+./mvnw checkstyle:check
+```
+
+Run the full local build, tests, packaging, and style check:
+
+```sh
+./mvnw clean verify
+```
+
+Checkstyle is bound to Maven's `verify` phase, so the full local verification enforces the same rules as CI. It checks style without rewriting files. Once this workflow is pushed, its runs appear in the repository's **Actions** tab. To require a passing run before merging, select the **Style, build, test, and package** check in your GitHub branch rules.

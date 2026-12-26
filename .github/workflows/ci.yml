@@ -1,0 +1,69 @@
+name: Java CI
+
+# Check every branch push and pull request; allow a manual run from the Actions tab.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer commit cancels an older run for the same branch or pull request.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Style, build, test, and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21 and Maven dependency cache
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Each named step is a stage. A failure stops the later build stages.
+      # One job reuses compiled classes instead of rebuilding on separate runners.
+      - name: Code style
+        run: ./mvnw --batch-mode --no-transfer-progress checkstyle:check
+
+      - name: Build (compile application)
+        run: ./mvnw --batch-mode --no-transfer-progress compile
+
+      # Test resources select H2, so CI needs no MySQL service or database password.
+      - name: Test (unit and integration tests)
+        run: ./mvnw --batch-mode --no-transfer-progress test
+
+      # Tests already passed above; package the executable Spring Boot JAR without rerunning them.
+      - name: Package application
+        run: ./mvnw --batch-mode --no-transfer-progress -DskipTests package
+
+      # Keep diagnostic reports even when style checks, compilation, or tests fail.
+      - name: Upload check and test reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-and-test-reports
+          path: |
+            target/checkstyle-result.xml
+            target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload application JAR
+        uses: actions/upload-artifact@v7
+        with:
+          name: expense-tracker-jar
+          path: target/*.jar
+          if-no-files-found: error
+          retention-days: 7
