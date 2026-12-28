@@ -2,6 +2,7 @@ package vbs.com.expensetracker;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Rollback isolates the fixtures for each test, including parameterized invocations.
 @SpringBootTest
 @AutoConfigureMockMvc
+// Existing API behavior is tested as an authenticated caller; auth itself has separate tests.
+@WithMockUser
 @Transactional
 class ExpenseSearchTests {
     @Autowired private MockMvc mvc;

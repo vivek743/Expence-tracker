@@ -16,7 +16,7 @@ export DB_PASSWORD
 
 Use your actual MySQL password. Exporting an environment variable makes it available to programs launched from that terminal. It lasts for that terminal session.
 
-Optional overrides:
+Also set your database connection in that terminal before starting (all three database variables are required):
 
 ```zsh
 export DB_USERNAME='your_mysql_user'
@@ -38,6 +38,58 @@ Services return DTOs and throw exceptions for failures.
 - 400: invalid input or malformed JSON; validation failures include an `errors` map.
 - 404: missing category, subcategory, or expense.
 - 409: duplicate category or database constraint conflict.
+
+## Accounts and session authentication
+
+Apply `db/migrations/001_create_app_user.sql` once to your existing MySQL database before starting. This is a manual migration: `ddl-auto=validate` does not execute SQL files. For example, replace the user/database below with yours:
+
+```sh
+mysql -u your_mysql_user -p your_database < db/migrations/001_create_app_user.sql
+```
+
+The `app_user` table stores ID, name, unique normalized email, password hash, and a UTC creation timestamp. Registration lowercases email and hashes passwords with Spring Security's delegating encoder (currently BCrypt). Passwords must contain 12–72 characters and at most 72 UTF-8 bytes; passwords are never trimmed. API responses contain only `id`, `name`, `email`, and `createdAt`.
+
+| Endpoint | Purpose | Success |
+|---|---|---|
+| `GET /api/auth/csrf` | Obtain a CSRF token and session | 200 |
+| `POST /api/auth/register` | Register using JSON fields `name`, `email`, `password` | 201 |
+| `POST /api/auth/login` | Log in using JSON fields `email`, `password` | 200 |
+| `POST /api/auth/logout` | Invalidate the session | 204 |
+| `GET /api/users/me` | Read the current authenticated user's public profile | 200 |
+
+Registration does not automatically log in. Duplicate emails return 409, invalid input returns 400, and incorrect login credentials return the same 401 message for unknown emails and wrong passwords. Protected API requests without authentication return 401; missing or invalid CSRF tokens return 403.
+
+For a browser frontend on the same origin:
+
+1. Fetch `/api/auth/csrf`. Keep the session cookie; the response contains `headerName`, `parameterName`, and `token`.
+2. Send the token in the returned header on every POST, PUT, PATCH, and DELETE, including registration and login.
+3. After successful login, fetch `/api/auth/csrf` again. Login rotates the session ID and invalidates the old CSRF token.
+4. Subsequent requests use the HttpOnly `JSESSIONID` cookie. No bearer token or password needs to be stored in browser storage.
+5. Logout with POST plus the current CSRF token. Fetch a new CSRF token before another registration/login attempt.
+
+For example, after registration:
+
+```javascript
+async function getCsrf() {
+  const response = await fetch('/api/auth/csrf', { credentials: 'same-origin' });
+  if (!response.ok) throw new Error('Could not obtain CSRF token');
+  return response.json();
+}
+
+let csrf = await getCsrf();
+const response = await fetch('/api/auth/login', {
+  method: 'POST',
+  credentials: 'same-origin',
+  headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token },
+  body: JSON.stringify({ email: 'learner@example.com', password: 'Learning-Java-123!' })
+});
+if (!response.ok) throw new Error('Login failed');
+csrf = await getCsrf(); // Refresh after authentication before another write.
+```
+
+Sessions expire after 30 minutes of inactivity and are stored in application memory, so a restart logs users out. Cookies are HttpOnly and SameSite=Lax; set `SESSION_COOKIE_SECURE=true` when serving over HTTPS. HTTP Basic and the default development account are removed.
+
+Existing expense/category APIs now require login. **Expense ownership is intentionally separate: authenticated users still share the existing expense data.**
 
 ## Find expenses
 
@@ -108,3 +160,5 @@ Run the full local build, tests, packaging, and style check:
 ```
 
 Checkstyle is bound to Maven's `verify` phase, so the full local verification enforces the same rules as CI. It checks style without rewriting files. Once this workflow is pushed, its runs appear in the repository's **Actions** tab. To require a passing run before merging, select the **Style, build, test, and package** check in your GitHub branch rules.
+
+Authentication implementation follows Spring Security's [session persistence guidance](https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html) and [CSRF guidance](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).

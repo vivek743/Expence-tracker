@@ -1,6 +1,7 @@
 package vbs.com.expensetracker.exception;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -19,6 +20,12 @@ import java.util.Map;
 // and other Spring MVC errors using the same ProblemDetail response format.
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    // Never reveal whether the email or the password was wrong.
+    @ExceptionHandler(AuthenticationException.class)
+    public ProblemDetail handleAuthentication(AuthenticationException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
+    }
 
     // Missing records are different from invalid input: clients receive 404.
     @ExceptionHandler(ResourceNotFoundException.class)
