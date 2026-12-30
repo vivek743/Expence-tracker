@@ -1,6 +1,8 @@
 package vbs.com.expensetracker.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import java.util.Objects;
 import vbs.com.expensetracker.util.PaymentType;
 
 import java.math.BigDecimal;
@@ -28,9 +30,17 @@ public class Expense {
     @JoinColumn(name = "subcategory_id")
     private SubCategory subCategory;
 
-    public Expense() {}
+    // Nullable only while legacy expenses are awaiting manual assignment. They are invisible
+    // to all users. Every new expense must receive an owner through the constructor below.
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", updatable = false)
+    private AppUser owner;
 
-    public Expense(BigDecimal amount, LocalDate expenseDate, String description, PaymentType paymentType, Category category, SubCategory subCategory) {
+    protected Expense() {}
+
+    public Expense(BigDecimal amount, LocalDate expenseDate, String description, PaymentType paymentType, Category category, SubCategory subCategory, AppUser owner) {
+        this.owner = Objects.requireNonNull(owner, "New expenses require an owner.");
         this.amount = amount;
         this.expenseDate = expenseDate;
         this.description = description;
@@ -38,6 +48,10 @@ public class Expense {
         this.category = category;
         this.subCategory = subCategory;
     }
+
+    // Ownership cannot be reassigned by ordinary expense updates.
+    @JsonIgnore
+    public AppUser getOwner() { return owner; }
 
     public Integer getId() {
         return id;

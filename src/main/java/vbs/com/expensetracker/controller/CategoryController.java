@@ -32,4 +32,15 @@ public class CategoryController {
         return ResponseEntity.ok(categoryService.getCategoryById(id));
     }
 
+    // Owner-checked edits/deletes return 404 for other users' IDs; in-use resources return 409.
+    @PutMapping("/categories/{id}")
+    public ResponseEntity<CategoryRes> updateCategory(@PathVariable Integer id, @RequestParam String name) {
+        return ResponseEntity.ok(categoryService.updateCategory(id, name));
+    }
+
+    @DeleteMapping("/categories/{id}")
+    public ResponseEntity<Void> deleteCategory(@PathVariable Integer id) {
+        categoryService.deleteCategory(id);
+        return ResponseEntity.noContent().build();
+    }
 }

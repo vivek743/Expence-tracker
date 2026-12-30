@@ -9,9 +9,7 @@ import vbs.com.expensetracker.entity.Category;
 import vbs.com.expensetracker.entity.Expense;
 import vbs.com.expensetracker.entity.SubCategory;
 import vbs.com.expensetracker.exception.ResourceNotFoundException;
-import vbs.com.expensetracker.repository.CategoryRepository;
 import vbs.com.expensetracker.repository.ExpenseRepository;
-import vbs.com.expensetracker.repository.SubCategoryRepository;
 
 import java.time.LocalDate;
 import java.util.Locale;
@@ -24,24 +22,27 @@ import vbs.com.expensetracker.util.PaymentType;
 
 @Service
 public class ExpenseService {
+    private final CurrentUserService currentUser;
     private final ExpenseRepository expenseRepository;
-    private final CategoryRepository categoryRepository;
-    private final SubCategoryRepository subCategoryRepository;
+    private final CategoryService categories;
+    private final SubCategoryService subcategories;
 
-    public ExpenseService(ExpenseRepository expenseRepository, CategoryRepository categoryRepository, SubCategoryRepository subCategoryRepository) {
+    public ExpenseService(ExpenseRepository expenseRepository, CategoryService categories, SubCategoryService subcategories, CurrentUserService currentUser) {
+        this.currentUser = currentUser;
         this.expenseRepository = expenseRepository;
-        this.categoryRepository = categoryRepository;
-        this.subCategoryRepository = subCategoryRepository;
+        this.categories = categories;
+        this.subcategories = subcategories;
     }
 
     // One transaction covers loading, relationship validation, saving, and response mapping.
     // A runtime exception rolls back database changes made in this transaction.
     @Transactional
     public ExpenseResponse createExpense(ExpenseRequest request) {
+        var owner = currentUser.requireUser();
         Category category = findCategory(request.getCategoryId());
         SubCategory subCategory = findSubCategory(request.getSubCategoryId(), category);
         Expense expense = new Expense(request.getAmount(), request.getDate(),
-                request.getDescription(), request.getPaymentType(), category, subCategory);
+                request.getDescription(), request.getPaymentType(), category, subCategory, owner);
         return toResponse(expenseRepository.save(expense));
     }
 
@@ -51,7 +52,7 @@ public class ExpenseService {
         PaymentType type = validateRequest(from, to, categoryId, paymentType, description);
         PageRequest pagination = pageRequest(page, size, sort);
         var matches = expenseRepository.findAll(
-                ExpenseSpecifications.matching(from, to, categoryId, type, description), pagination);
+                ExpenseSpecifications.matching(currentUser.requireUser().getId(), from, to, categoryId, type, description), pagination);
         return PageResponse.from(matches.map(this::toResponse));
     }
 
@@ -136,8 +137,7 @@ public class ExpenseService {
         if (id == null) {
             throw new IllegalArgumentException("Category ID is required.");
         }
-        return categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Category with ID " + id + " not found."));
+        return categories.requireOwnedCategory(id);
     }
 
     // A missing subcategory ID is allowed. When supplied, load it once, verify its
@@ -146,8 +146,7 @@ public class ExpenseService {
         if (id == null) {
             return null;
         }
-        SubCategory subCategory = subCategoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Subcategory with ID " + id + " not found."));
+        SubCategory subCategory = subcategories.requireOwnedSubcategory(id);
         if (!category.getCategoryId().equals(subCategory.getCategory().getCategoryId())) {
             throw new IllegalArgumentException("Invalid expense request");
         }
@@ -155,7 +154,8 @@ public class ExpenseService {
     }
 
     private Expense findExpense(Integer id) {
-        return expenseRepository.findById(id)
+        // Missing and other users' records both return 404, so IDs cannot reveal someone else's expenses.
+        return expenseRepository.findByIdAndOwner_Id(id, currentUser.requireUser().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Expense with ID " + id + " not found."));
     }
 

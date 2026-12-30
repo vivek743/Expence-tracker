@@ -40,4 +40,14 @@ public class SubCategoryController {
     }
 
 
+    @PutMapping("/subcategories/{id}")
+    public ResponseEntity<SubCategoryRes> updateSubcategory(@PathVariable Integer id, @Valid @RequestBody SubCategoryReq request) {
+        return ResponseEntity.ok(subCategoryService.updateSubcategory(id, request));
+    }
+
+    @DeleteMapping("/subcategories/{id}")
+    public ResponseEntity<Void> deleteSubcategory(@PathVariable Integer id) {
+        subCategoryService.deleteSubcategory(id);
+        return ResponseEntity.noContent().build();
+    }
 }

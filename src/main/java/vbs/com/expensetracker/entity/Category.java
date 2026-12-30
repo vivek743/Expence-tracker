@@ -1,9 +1,13 @@
 package vbs.com.expensetracker.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import java.util.Locale;
+import java.util.Objects;
 
 @Entity
-@Table(name = "category")
+@Table(name = "category", uniqueConstraints = @UniqueConstraint(
+        name = "uk_category_owner_name", columnNames = {"owner_id", "category_name"}))
 public class Category {
 
     @Id
@@ -12,16 +16,26 @@ public class Category {
     @Column(name = "category_id")
     private Integer categoryId;
 
-    // Database constraints enforce non-null, unique names of at most 50 characters.
+    // Names may repeat across users; the owner/name constraint enforces uniqueness per user.
     // Blank names are rejected by service validation.
-    @Column(name = "category_name", nullable = false, unique = true, length = 50)
+    @Column(name = "category_name", nullable = false, length = 50)
     private String categoryName;
 
-    public Category() {}
+    // Nullable only for unassigned legacy categories. New categories always require an owner.
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", updatable = false)
+    private AppUser owner;
 
-    public Category(String name) {
-        this.categoryName = name;
+    protected Category() {}
+
+    public Category(String name, AppUser owner) {
+        this.owner = Objects.requireNonNull(owner, "New categories require an owner.");
+        setCategoryName(name);
     }
+
+    @JsonIgnore
+    public AppUser getOwner() { return owner; }
 
     public Integer getCategoryId() {
         return categoryId;
@@ -36,6 +50,7 @@ public class Category {
     }
 
     public void setCategoryName(String name) {
-        this.categoryName = name;
+        // Store the canonical name directly; no separate normalized-name column is needed.
+        this.categoryName = name.trim().toLowerCase(Locale.ROOT);
     }
 }

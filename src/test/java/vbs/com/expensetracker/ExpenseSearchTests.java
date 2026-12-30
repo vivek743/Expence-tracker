@@ -2,6 +2,8 @@ package vbs.com.expensetracker;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import vbs.com.expensetracker.entity.AppUser;
+import vbs.com.expensetracker.repository.AppUserRepository;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -27,20 +29,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 // Existing API behavior is tested as an authenticated caller; auth itself has separate tests.
-@WithMockUser
+@WithMockUser(username = "owner@example.com")
 @Transactional
 class ExpenseSearchTests {
+    @Autowired private AppUserRepository users;
     @Autowired private MockMvc mvc;
     @Autowired private CategoryRepository categories;
     @Autowired private ExpenseRepository expenses;
+    private AppUser owner;
     private Category food;
     private Expense latest;
     private Expense tied;
 
     @BeforeEach
     void seedExpenses() {
-        food = categories.save(new Category("Food"));
-        Category travel = categories.save(new Category("Travel"));
+        owner = users.save(new AppUser("Owner", "owner@example.com", "unused-test-hash"));
+        food = categories.save(new Category("Food", users.findByEmail("owner@example.com").orElseThrow()));
+        Category travel = categories.save(new Category("Travel", users.findByEmail("owner@example.com").orElseThrow()));
         save(food, "2026-11-30", "5.00", PaymentType.CASH, "Old lunch");
         save(food, "2026-12-01", "10.00", PaymentType.CASH, "Lunch at cafe");
         save(travel, "2026-12-15", "20.00", PaymentType.CARD, "Train ticket");
@@ -141,6 +146,6 @@ class ExpenseSearchTests {
 
     private Expense save(Category category, String date, String amount, PaymentType type, String description) {
         return expenses.save(new Expense(new BigDecimal(amount), LocalDate.parse(date), description,
-                type, category, null));
+                type, category, null, owner));
     }
 }

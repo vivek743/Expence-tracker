@@ -1,6 +1,9 @@
 package vbs.com.expensetracker;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import vbs.com.expensetracker.entity.AppUser;
+import vbs.com.expensetracker.repository.AppUserRepository;
 import org.springframework.security.test.context.support.WithMockUser;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,13 +30,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 // Existing API behavior is tested as an authenticated caller; auth itself has separate tests.
-@WithMockUser
+@WithMockUser(username = "owner@example.com")
 @Transactional
 class ApiErrorHandlingTests {
+    @Autowired private AppUserRepository users;
     @Autowired private MockMvc mvc;
     @Autowired private CategoryRepository categories;
     @Autowired private SubCategoryRepository subcategories;
     @Autowired private ExpenseRepository expenses;
+
+    @BeforeEach
+    void seedUser() {
+        users.save(new AppUser("Owner", "owner@example.com", "unused-test-hash"));
+    }
 
     @Test
     void missingCategoryReturnsProblemDetail() throws Exception {
@@ -52,7 +61,7 @@ class ApiErrorHandlingTests {
 
     @Test
     void duplicateCategoryReturnsConflict() throws Exception {
-        categories.saveAndFlush(new Category("Food"));
+        categories.saveAndFlush(new Category("Food", users.findByEmail("owner@example.com").orElseThrow()));
         mvc.perform(post("/api/categories").with(csrf()).param("name", " food "))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Category name already exists."));
@@ -75,24 +84,24 @@ class ApiErrorHandlingTests {
 
     @Test
     void validJsonCreatesSubcategory() throws Exception {
-        Category category = categories.saveAndFlush(new Category("Travel"));
+        Category category = categories.saveAndFlush(new Category("Travel", users.findByEmail("owner@example.com").orElseThrow()));
         mvc.perform(post("/api/subcategories").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"subCategoryName\":\"Bus\",\"categoryId\":" + category.getCategoryId() + "}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.subCategoryId").isNumber())
-                .andExpect(jsonPath("$.subCategoryName").value("Bus"))
+                .andExpect(jsonPath("$.subCategoryName").value("bus"))
                 .andExpect(jsonPath("$.categoryId").value(category.getCategoryId()))
-                .andExpect(jsonPath("$.categoryName").value("Travel"));
+                .andExpect(jsonPath("$.categoryName").value("travel"));
         subcategories.flush();
         var saved = subcategories.findAll();
         assertEquals(1, saved.size());
-        assertEquals("Bus", saved.getFirst().getSubCategoryName());
+        assertEquals("bus", saved.getFirst().getSubCategoryName());
         assertEquals(category.getCategoryId(), saved.getFirst().getCategory().getCategoryId());
         // Exercise the repository's nested Java property path after renaming categoryId.
         mvc.perform(get("/api/subcategories/by-category/" + category.getCategoryId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].subCategoryName").value("Bus"));
+                .andExpect(jsonPath("$[0].subCategoryName").value("bus"));
     }
 
     @Test
@@ -112,8 +121,8 @@ class ApiErrorHandlingTests {
 
     @Test
     void mismatchedSubcategoryReturnsBadRequest() throws Exception {
-        Category food = categories.saveAndFlush(new Category("Food"));
-        Category travel = categories.saveAndFlush(new Category("Travel"));
+        Category food = categories.saveAndFlush(new Category("Food", users.findByEmail("owner@example.com").orElseThrow()));
+        Category travel = categories.saveAndFlush(new Category("Travel", users.findByEmail("owner@example.com").orElseThrow()));
         SubCategory bus = subcategories.saveAndFlush(new SubCategory("Bus", travel));
         mvc.perform(post("/api/expenses").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"amount\":25.50,\"date\":\"2026-12-25\",\"paymentType\":\"CASH\","
@@ -128,7 +137,7 @@ class ApiErrorHandlingTests {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void createsExpenseSuccessfully(boolean withSubcategory) throws Exception {
-        Category category = categories.saveAndFlush(new Category("Travel"));
+        Category category = categories.saveAndFlush(new Category("Travel", users.findByEmail("owner@example.com").orElseThrow()));
         Integer subcategoryId = withSubcategory
                 ? subcategories.saveAndFlush(new SubCategory("Bus", category)).getSubCategoryId()
                 : null;
@@ -141,10 +150,10 @@ class ApiErrorHandlingTests {
                 .andExpect(jsonPath("$.description").value("Bus fare"))
                 .andExpect(jsonPath("$.paymentType").value("CASH"))
                 .andExpect(jsonPath("$.categoryId").value(category.getCategoryId()))
-                .andExpect(jsonPath("$.categoryName").value("Travel"));
+                .andExpect(jsonPath("$.categoryName").value("travel"));
         if (withSubcategory) {
             result.andExpect(jsonPath("$.subCategoryId").value(subcategoryId))
-                    .andExpect(jsonPath("$.subCategoryName").value("Bus"));
+                    .andExpect(jsonPath("$.subCategoryName").value("bus"));
         } else {
             result.andExpect(jsonPath("$.subCategoryId").isEmpty());
         }
@@ -161,7 +170,7 @@ class ApiErrorHandlingTests {
     @ParameterizedTest
     @ValueSource(strings = {"0", "-1.00"})
     void rejectsNonPositiveAmount(String amount) throws Exception {
-        Category category = categories.saveAndFlush(new Category("Travel"));
+        Category category = categories.saveAndFlush(new Category("Travel", users.findByEmail("owner@example.com").orElseThrow()));
         mvc.perform(post("/api/expenses").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(expenseJson(amount, category.getCategoryId(), null)))
                 .andExpect(status().isBadRequest())
@@ -171,7 +180,7 @@ class ApiErrorHandlingTests {
 
     @Test
     void updatingMissingExpenseReturnsNotFound() throws Exception {
-        Category category = categories.saveAndFlush(new Category("Travel"));
+        Category category = categories.saveAndFlush(new Category("Travel", users.findByEmail("owner@example.com").orElseThrow()));
         String json = expenseJson("25.50", category.getCategoryId(), null);
         json = "{\"id\":2147483647," + json.substring(1);
         mvc.perform(put("/api/expenses").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json))

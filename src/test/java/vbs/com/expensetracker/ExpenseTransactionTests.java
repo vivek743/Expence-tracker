@@ -3,6 +3,9 @@ package vbs.com.expensetracker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
+import vbs.com.expensetracker.entity.AppUser;
+import vbs.com.expensetracker.repository.AppUserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -24,7 +27,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 // No test-level transaction: assertions read committed results after the service returns.
 @SpringBootTest
+@WithMockUser(username = "owner@example.com")
 class ExpenseTransactionTests {
+    @Autowired private AppUserRepository users;
     @Autowired private ExpenseService service;
     @Autowired private ExpenseRepository expenses;
     @Autowired private CategoryRepository categories;
@@ -32,16 +37,22 @@ class ExpenseTransactionTests {
     @Autowired private PlatformTransactionManager transactionManager;
 
     @BeforeEach
+    void seedUser() {
+        resetDatabase();
+        users.save(new AppUser("Owner", "owner@example.com", "unused-test-hash"));
+    }
+
     @AfterEach
     void resetDatabase() {
         expenses.deleteAll();
         subcategories.deleteAll();
         categories.deleteAll();
+        users.deleteAll();
     }
 
     @Test
     void updatePersistsThroughDirtyCheckingAndCanClearSubcategory() {
-        Category category = categories.save(new Category("Travel"));
+        Category category = categories.save(new Category("Travel", users.findByEmail("owner@example.com").orElseThrow()));
         SubCategory subCategory = subcategories.save(new SubCategory("Bus", category));
         ExpenseRequest request = request(category.getCategoryId());
         request.setSubCategoryId(subCategory.getSubCategoryId());
@@ -60,8 +71,8 @@ class ExpenseTransactionTests {
 
     @Test
     void mismatchedUpdateLeavesExistingExpenseUnchanged() {
-        Category food = categories.save(new Category("Food"));
-        Category travel = categories.save(new Category("Travel"));
+        Category food = categories.save(new Category("Food", users.findByEmail("owner@example.com").orElseThrow()));
+        Category travel = categories.save(new Category("Travel", users.findByEmail("owner@example.com").orElseThrow()));
         SubCategory bus = subcategories.save(new SubCategory("Bus", travel));
         ExpenseRequest request = request(food.getCategoryId());
         Integer id = service.createExpense(request).getId();
@@ -75,7 +86,7 @@ class ExpenseTransactionTests {
 
     @Test
     void serviceJoinsCallerTransactionAndInsertRollsBackOnFailure() {
-        Category category = categories.save(new Category("Travel"));
+        Category category = categories.save(new Category("Travel", users.findByEmail("owner@example.com").orElseThrow()));
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         assertThrows(IllegalStateException.class, () -> transaction.executeWithoutResult(status -> {
             service.createExpense(request(category.getCategoryId()));
@@ -89,7 +100,7 @@ class ExpenseTransactionTests {
     void missingRelatedRecordsDoNotCreateAnExpense() {
         assertThrows(ResourceNotFoundException.class,
                 () -> service.createExpense(request(Integer.MAX_VALUE)));
-        Category category = categories.save(new Category("Travel"));
+        Category category = categories.save(new Category("Travel", users.findByEmail("owner@example.com").orElseThrow()));
         ExpenseRequest request = request(category.getCategoryId());
         request.setSubCategoryId(Integer.MAX_VALUE);
         assertThrows(ResourceNotFoundException.class, () -> service.createExpense(request));

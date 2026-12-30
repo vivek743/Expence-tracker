@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#174f42">
+  <title>Ledger — Expense Tracker</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+  <p id="boot" class="boot" role="status">Getting your workspace ready…</p>
+  <section id="auth" class="auth-shell" hidden aria-label="Account access">
+    <aside class="auth-story">
+      <a href="/" class="brand"><span class="brand-icon" aria-hidden="true">L.</span> ledger<span class="brand-dot">●</span></a>
+      <div class="story-copy"><span class="eyebrow">A LITTLE MORE CLARITY</span><h1>Small expenses.<br>A clearer picture.</h1><p>A simple home for your everyday spending.<br>Organize it your way, one expense at a time.</p><div class="story-art" aria-hidden="true"><div class="art-circle"></div><div class="art-card"><span>Everyday, organized</span><div class="art-line"></div><div class="art-line short"></div><div class="art-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="art-caption">A little attention goes a long way.</span></div></div></div>
+      <p class="story-foot">YOUR EXPENSES. YOUR SPACE.</p>
+    </aside>
+    <main class="auth-main"><div class="auth-card">
+      <div class="auth-switch" aria-label="Account options"><button id="show-login" class="active" type="button" aria-pressed="true">Sign in</button><button id="show-register" type="button" aria-pressed="false">Create account</button></div>
+      <h2 id="auth-heading">Welcome back.</h2><p id="auth-description" class="muted">Sign in to pick up where you left off.</p>
+      <p id="auth-error" class="error" role="alert" hidden></p>
+      <form id="login-form">
+        <label>Email address<input name="email" type="email" autocomplete="username" maxlength="254" placeholder="you@example.com" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="72" placeholder="Your password" required></label>
+        <button class="button primary full" type="submit">Sign in <span aria-hidden="true">↗</span></button>
+      </form>
+      <form id="register-form" hidden>
+        <label>Your name<input name="name" autocomplete="name" maxlength="100" placeholder="What should we call you?" required></label>
+        <label>Email address<input name="email" type="email" autocomplete="username" maxlength="254" placeholder="you@example.com" required></label>
+        <label>Password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" placeholder="At least 12 characters" aria-describedby="password-hint" required></label>
+        <p id="password-hint" class="hint">12–72 characters, up to 72 UTF-8 bytes. Use a password unique to this account.</p>
+        <button class="button primary full" type="submit">Create account <span aria-hidden="true">↗</span></button>
+      </form>
+      <p class="auth-note">Your workspace is private to your account.</p>
+    </div></main>
+  </section>
+
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <a href="/" class="brand"><span class="brand-icon" aria-hidden="true">L.</span> ledger<span class="brand-dot">●</span></a>
+      <span class="nav-caption">WORKSPACE</span>
+      <nav aria-label="Main navigation"><button class="nav-item active" id="nav-expenses" aria-current="page"><span aria-hidden="true">▤</span> Expenses</button><button class="nav-item" id="nav-categories"><span aria-hidden="true">▦</span> Categories</button></nav>
+      <div class="sidebar-note"><span class="note-dot"></span><strong>A space of your own</strong><p>Your categories and expenses are visible only to you.</p></div>
+      <div class="profile"><span id="avatar" class="avatar" aria-hidden="true"></span><div><strong id="user-name"></strong><span id="user-email"></span></div><button id="logout" class="icon-button" aria-label="Sign out" title="Sign out">↪</button></div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><span>My workspace <span aria-hidden="true">/</span> <strong id="breadcrumb">Expenses</strong></span><div class="topbar-tools"><button id="refresh-data" class="text-link" type="button">↻ Refresh</button><span class="today" id="today"></span></div></header>
+      <div class="content">
+        <section id="expenses-view" aria-labelledby="expense-heading">
+          <div class="page-heading"><div><span class="eyebrow green">THE EVERYDAY, ACCOUNTED FOR</span><h1 id="expense-heading">Your expenses.</h1><p class="muted">A clear view of where your money goes.</p></div><button class="button primary" id="add-expense"><span aria-hidden="true">＋</span> Add expense</button></div>
+          <div class="stats"><article><span class="stat-label">Matching expenses</span><strong id="stat-count">—</strong><span class="stat-note">Across all filtered pages</span></article><article><span class="stat-label">Amount on this page</span><strong id="stat-amount">—</strong><span class="stat-note">Sum of the visible expenses</span></article><article><span class="stat-label">Your categories</span><strong id="stat-categories">—</strong><button class="text-link" id="manage-categories">Keep things organized ↗</button></article></div>
+          <section class="panel" aria-label="Expense list">
+            <div class="panel-heading"><h2>All expenses <span id="list-count" class="count-pill">0</span></h2><label class="inline-label">Sort by<select id="sort"><option value="date,desc">Newest first</option><option value="date,asc">Oldest first</option><option value="amount,desc">Amount: high to low</option><option value="amount,asc">Amount: low to high</option></select></label></div>
+            <form id="filters" class="filters"><label class="search-field">Search description<input type="search" name="description" maxlength="255" placeholder="Search expenses…"></label><label>From<input type="date" name="from"></label><label>To<input type="date" name="to"></label><label>Category<select name="categoryId" id="filter-category"><option value="">All categories</option></select></label><label>Payment<select name="paymentType"><option value="">All payments</option><option value="CASH">Cash</option><option value="CARD">Card</option><option value="ACCOUNT">Account</option></select></label><div class="filter-actions"><button class="button secondary" type="submit">Apply</button><button class="icon-button" type="reset" title="Reset filters" aria-label="Reset filters">↺</button></div></form>
+            <p id="list-error" class="error panel-message" role="alert" hidden></p>
+            <div id="list-loading" class="list-state" role="status" hidden>Loading your expenses…</div>
+            <div class="table-scroll" id="expense-table"><table><caption class="sr-only">Your filtered expenses</caption><thead><tr><th>Description</th><th>Date</th><th>Category</th><th>Payment</th><th class="amount-col">Amount</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="expense-rows"></tbody></table></div>
+            <div id="expense-empty" class="empty-state" hidden><span class="empty-icon" aria-hidden="true">↗</span><h3 id="empty-title">A fresh start.</h3><p id="empty-copy">Add your first expense to start seeing the bigger picture.</p><button id="empty-add" class="button secondary">Add an expense</button></div>
+            <footer class="pagination"><span id="page-description">No expenses yet</span><div><label class="inline-label">Rows<select id="page-size"><option>10</option><option>25</option><option>50</option><option>100</option></select></label><button id="prev-page" class="icon-button" aria-label="Previous page">←</button><span id="page-number">Page 1</span><button id="next-page" class="icon-button" aria-label="Next page">→</button></div></footer>
+          </section>
+          <p class="footnote">One expense at a time. All amounts are shown as entered, without currency conversion.</p>
+        </section>
+        <section id="categories-view" hidden aria-labelledby="categories-heading">
+          <div class="page-heading"><div><span class="eyebrow green">A PLACE FOR EVERYTHING</span><h1 id="categories-heading">Your categories.</h1><p class="muted">Make a system that makes sense to you.</p></div><button id="add-category" class="button primary">＋ Add category</button></div>
+          <p class="notice">Categories stay private to your account. Move or remove linked expenses before deleting a category or subcategory.</p>
+          <div class="category-layout"><section class="panel"><div class="panel-heading"><h2>Categories</h2><span id="category-count" class="count-pill">0</span></div><div id="category-list" class="category-list"></div></section><section class="panel"><div class="panel-heading"><div><h2 id="subcategory-heading">Subcategories</h2><p class="hint" id="subcategory-description">Select a category to get started.</p></div><button id="add-subcategory" class="button secondary" disabled>＋ Add</button></div><div id="subcategory-list" class="subcategory-list"></div></section></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="expense-dialog" aria-labelledby="expense-dialog-title"><form id="expense-form"><div class="dialog-header"><div><span class="eyebrow green">THE DETAILS</span><h2 id="expense-dialog-title">Add expense</h2></div><button type="button" class="icon-button close-dialog" aria-label="Close">✕</button></div><p id="expense-error" class="error" role="alert" hidden></p><div class="form-grid"><label>Amount<input name="amount" type="number" min="0.01" max="9999999999.99" step="0.01" inputmode="decimal" placeholder="0.00" required></label><label>Date<input name="date" type="date" required></label><label>Category<select id="expense-category" name="categoryId" required></select></label><label>Subcategory <span class="optional">(optional)</span><select id="expense-subcategory" name="subCategoryId"></select></label><label>Payment method<select name="paymentType" required><option value="CASH">Cash</option><option value="CARD">Card</option><option value="ACCOUNT">Account</option></select></label><label class="span-two">Description <span class="optional">(optional)</span><textarea name="description" maxlength="255" rows="3" placeholder="What was this for?"></textarea></label></div><div class="dialog-footer"><button type="button" class="button secondary close-dialog">Cancel</button><button type="submit" class="button primary">Save expense</button></div></form></dialog>
+  <dialog id="category-dialog" aria-labelledby="category-dialog-title"><form id="category-form"><div class="dialog-header"><h2 id="category-dialog-title">Add category</h2><button type="button" class="icon-button close-dialog" aria-label="Close">✕</button></div><p id="category-error" class="error" role="alert" hidden></p><label>Category name<input name="name" maxlength="50" placeholder="e.g. groceries" required></label><p class="hint">Category names are saved in lowercase.</p><div class="dialog-footer"><button type="button" class="button secondary close-dialog">Cancel</button><button type="submit" class="button primary">Save category</button></div></form></dialog>
+  <dialog id="subcategory-dialog" aria-labelledby="subcategory-dialog-title"><form id="subcategory-form"><div class="dialog-header"><h2 id="subcategory-dialog-title">Add subcategory</h2><button type="button" class="icon-button close-dialog" aria-label="Close">✕</button></div><p id="subcategory-error" class="error" role="alert" hidden></p><label>Parent category<select name="categoryId" id="subcategory-parent" required></select></label><label>Subcategory name<input name="subCategoryName" maxlength="50" placeholder="e.g. vegetables" required></label><p class="hint">Names are saved in lowercase and must be unique within this category.</p><div class="dialog-footer"><button type="button" class="button secondary close-dialog">Cancel</button><button type="submit" class="button primary">Save subcategory</button></div></form></dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-dialog-title"><form id="delete-form"><div class="dialog-header"><h2 id="delete-dialog-title">Delete this item?</h2><button type="button" class="icon-button close-dialog" aria-label="Close">✕</button></div><p id="delete-copy" class="muted"></p><p id="delete-error" class="error" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="button secondary close-dialog" autofocus>Keep it</button><button type="submit" class="button danger">Delete</button></div></form></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
