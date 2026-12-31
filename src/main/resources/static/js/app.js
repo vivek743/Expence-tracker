@@ -92,7 +92,7 @@ function authMode(register) {
   $('show-login').setAttribute('aria-pressed', String(!register));
   $('show-register').setAttribute('aria-pressed', String(register));
   $('auth-heading').textContent = register ? 'A fresh start.' : 'Welcome back.';
-  $('auth-description').textContent = register ? 'Create your own space for everyday expenses.' : 'Sign in to pick up where you left off.';
+  $('auth-description').textContent = register ? 'Start with a few editable categories, then make them your own.' : 'Sign in to pick up where you left off.';
   errorAt('auth-error');
 }
 function showAuth() {
@@ -362,7 +362,7 @@ $('register-form').addEventListener('submit', (event) => {
     authMode(false);
     $('login-form').elements.email.value = body.email;
     $('login-form').elements.password.focus();
-    toast('Account created. Sign in to get started.');
+    toast('Account created with starter categories. Sign in to get started.');
   });
 });
 $('logout').addEventListener('click', async () => {

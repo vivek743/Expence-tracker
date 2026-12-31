@@ -37,7 +37,7 @@ API routes start with `/api`; the application listens on port `8099`.
 
 Start Spring Boot with your database environment variables configured, then open **http://localhost:8099/** (or your configured server port). HTML, CSS, and JavaScript live in `src/main/resources/static/`; no Node.js, frontend build, or separate web server is needed.
 
-The UI includes registration/sign-in, private expense creation/editing/deletion, date/category/payment/description filters, sorting, page navigation, and category/subcategory management. Create a category first if your account is new. Amounts are displayed without a currency symbol because the backend does not currently store currency.
+The UI includes registration/sign-in, private expense creation/editing/deletion, date/category/payment/description filters, sorting, page navigation, and category/subcategory management. New accounts include editable starter categories and subcategories, so you can add an expense immediately. Amounts are displayed without a currency symbol because the backend does not currently store currency.
 
 The browser uses the existing session cookie and obtains CSRF tokens for write requests, refreshing them after login/logout. Credentials and authentication tokens are not stored in localStorage. Static UI files are public; the business APIs remain authenticated and CSRF-protected. Private tables and form options are cleared on sign-out. Linked-category deletion errors are displayed without removing the dependent records.
 
@@ -62,6 +62,17 @@ The `app_user` table stores ID, name, unique normalized email, password hash, an
 | `POST /api/auth/login` | Log in using JSON fields `email`, `password` | 200 |
 | `POST /api/auth/logout` | Invalidate the session | 204 |
 | `GET /api/users/me` | Read the current authenticated user's public profile | 200 |
+
+Successful registration creates these private starter records in the same transaction as the account:
+
+| Category | Subcategories |
+|---|---|
+| food | breakfast, lunch, dinner |
+| transport | public transport, fuel |
+| bills | electricity, internet |
+| shopping | groceries, clothing |
+
+These are ordinary user-owned records: they can be renamed, moved, and deleted using the existing APIs/UI. Remove child subcategories before deleting their category, and move/remove linked expenses before deleting records they use. No sample expenses are created. Existing accounts are unchanged, and defaults are never re-added on login or startup. If starter creation fails, account creation rolls back too.
 
 Registration does not automatically log in. Duplicate emails return 409, invalid input returns 400, and incorrect login credentials return the same 401 message for unknown emails and wrong passwords. Protected API requests without authentication return 401; missing or invalid CSRF tokens return 403.
 

@@ -119,9 +119,9 @@ class AuthenticationTests {
     void authenticatedWritesStillRequireCsrf() throws Exception {
         register("learner@example.com");
         MockHttpSession session = login();
-        mvc.perform(post("/api/categories").session(session).param("name", "Food"))
+        mvc.perform(post("/api/categories").session(session).param("name", "Custom category"))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/categories").session(session).with(csrf()).param("name", "Food"))
+        mvc.perform(post("/api/categories").session(session).with(csrf()).param("name", "Custom category"))
                 .andExpect(status().isCreated());
     }
 
